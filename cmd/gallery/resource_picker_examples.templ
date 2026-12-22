@@ -229,20 +229,37 @@ templ resourcePickerResponses() {
 }
 
 // resourcePickerInstallStep shows the picker in the install flow's "Set default inputs" step: a
-// workflow whose inputs reference a Notion page and a Monday board and group, next to a plain field.
+// workflow whose inputs reference a Notion page, a Monday board and several of its groups, next to
+// a plain field.
 templ resourcePickerInstallStep() {
-	@ui.AuthCard(&ui.AuthCardProps{}) {
-		<h1 class="auth-heading">Set default inputs</h1>
-		<p class="auth-subhead">These values pre-fill every run. Leave a field blank to use the workflow's own default.</p>
-		<form class="yr-auth-card-form" method="post" action="#">
-			@ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
-				Results:     exampleResults(exampleNotionPage, exampleNotionPages, ""),
-				ManualEntry: true,
-				Hint:        "The Notion page the workflow appends each update to.",
-			})
-			@resourcePickerMondayPair()
-			@ui.Field("Lookback days", "lookback_days", ui.FieldProps{Value: "7"})
-			@ui.Button("Continue", ui.ButtonProps{Variant: ui.ButtonPrimary, Type: ui.ButtonSubmit})
-		</form>
-	}
+	<form method="post" action="#">
+		@ui.SetupCard(&ui.SetupCardProps{}) {
+			@ui.SetupCardProgress(&ui.SetupCardProgressProps{Steps: 4, Current: 2})
+			@ui.SetupCardHeader(&ui.SetupCardHeaderProps{}) {
+				<h2 class="yr-setup-card-title">Set default inputs</h2>
+				<p class="yr-setup-card-subtitle">These values pre-fill every run. Leave a field blank to use the workflow's own default.</p>
+			}
+			@ui.SetupCardBody(&ui.SetupCardBodyProps{}) {
+				@ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
+					Results:     exampleResults(exampleNotionPage, exampleNotionPages, ""),
+					ManualEntry: true,
+					Hint:        "The Notion page the workflow appends each update to.",
+				})
+				@ui.ResourcePicker("Board", "board_id", exampleMondayBoard, &ui.ResourcePickerProps{
+					Results: exampleResults(exampleMondayBoard, exampleMondayBoards, ""),
+				})
+				@ui.ResourcePicker("Groups to watch", "group_ids", exampleMondayGroup, &ui.ResourcePickerProps{
+					Multiple: true,
+					Results:  exampleResults(exampleMondayGroup, exampleMondayGroups, ""),
+					Parent:   &ui.ResourceParent{Name: "board_id", Type: exampleMondayBoard},
+					Hint:     "The update summarizes items in these groups.",
+				})
+				@ui.Field("Lookback days", "lookback_days", ui.FieldProps{Value: "7"})
+			}
+			@ui.SetupCardFooter(&ui.SetupCardFooterProps{}) {
+				<a class="yr-setup-card-back" href="#">Back</a>
+				@ui.Button("Continue", ui.ButtonProps{Variant: ui.ButtonPrimary, Type: ui.ButtonSubmit})
+			}
+		}
+	</form>
 }
