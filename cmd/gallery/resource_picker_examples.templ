@@ -91,7 +91,7 @@ templ resourcePickerDefault() {
 templ resourcePickerSelected() {
 	@resourcePickerFrame() {
 		@ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
-			Selected: &exampleNotionPages[0],
+			Selected: []ui.Resource{exampleNotionPages[0]},
 			Results:  exampleResults(exampleNotionPage, exampleNotionPages, exampleNotionPages[0].ID),
 		})
 	}
@@ -100,7 +100,7 @@ templ resourcePickerSelected() {
 templ resourcePickerOptional() {
 	@resourcePickerFrame() {
 		@ui.ResourcePicker("Archive page", "archive_page_id", exampleNotionPage, &ui.ResourcePickerProps{
-			Selected: &exampleNotionPages[3],
+			Selected: []ui.Resource{exampleNotionPages[3]},
 			Results:  exampleResults(exampleNotionPage, exampleNotionPages, exampleNotionPages[3].ID),
 			Optional: true,
 			Hint:     "Leave empty to skip archiving.",
@@ -152,6 +152,33 @@ templ resourcePickerMondayPair() {
 		Parent:  &ui.ResourceParent{Name: "board_id", Type: exampleMondayBoard},
 		Hint:    "New items are created in this group.",
 	})
+}
+
+// resourcePickerMultiple chooses several Monday groups of one board, as ListBoardItems' groupIds
+// takes them, plus several Notion pages with a pasted ID. Selections show as chips; the panel stays
+// open while toggling.
+templ resourcePickerMultiple() {
+	@resourcePickerFrame() {
+		<form style="display:flex;flex-direction:column;gap:1rem" action="#">
+			@ui.ResourcePicker("Board", "board_id", exampleMondayBoard, &ui.ResourcePickerProps{
+				Selected: []ui.Resource{exampleMondayBoards[0]},
+				Results:  exampleResults(exampleMondayBoard, exampleMondayBoards, exampleMondayBoards[0].ID),
+			})
+			@ui.ResourcePicker("Groups to watch", "group_ids", exampleMondayGroup, &ui.ResourcePickerProps{
+				Multiple: true,
+				Selected: exampleMondayGroups[:2],
+				Results:  exampleResults(exampleMondayGroup, exampleMondayGroups, ""),
+				Parent:   &ui.ResourceParent{Name: "board_id", Type: exampleMondayBoard},
+				Hint:     "The workflow reports on items in these groups.",
+			})
+			@ui.ResourcePicker("Reference pages", "reference_page_ids", exampleNotionPage, &ui.ResourcePickerProps{
+				Multiple:    true,
+				Optional:    true,
+				Results:     exampleResults(exampleNotionPage, exampleNotionPages, ""),
+				ManualEntry: true,
+			})
+		</form>
+	}
 }
 
 // resourcePickerServerSearch wires the search box to an app endpoint. The gallery has no such

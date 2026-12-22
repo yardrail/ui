@@ -310,3 +310,80 @@ yr-resource-picker[open] .yr-resource-picker-chevron {
   font-weight: 500;
   color: var(--yr-accent);
 }
+
+/* Multiple: chosen resources as removable chips under the trigger. */
+.yr-resource-picker-values {
+  display: contents;
+}
+
+.yr-resource-picker-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yr-space-1);
+  margin: var(--yr-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.yr-resource-picker-chips:empty {
+  display: none;
+}
+
+.yr-resource-picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--yr-space-1);
+  max-width: 100%;
+  padding: 2px var(--yr-space-1) 2px var(--yr-space-2);
+  font-size: var(--yr-font-size-sm);
+  color: var(--yr-text);
+  background: var(--yr-surface-muted);
+  border: 1px solid var(--yr-border);
+  border-radius: var(--yr-radius-full);
+}
+
+.yr-resource-picker-chip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yr-resource-picker-chip-remove {
+  display: flex;
+  flex-shrink: 0;
+  padding: 2px;
+  color: var(--yr-text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--yr-radius-full);
+  cursor: pointer;
+}
+.yr-resource-picker-chip-remove:hover {
+  color: var(--yr-text);
+  background: var(--yr-border);
+}
+.yr-resource-picker-chip-remove svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Multiple: a checkbox-like marker replaces the selected dot. */
+[aria-multiselectable="true"] .yr-resource-option::before {
+  content: "";
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--yr-border);
+  border-radius: var(--yr-radius-sm);
+  background: var(--yr-surface);
+}
+[aria-multiselectable="true"]
+  .yr-resource-option[aria-selected="true"]::before {
+  border-color: var(--yr-accent);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / 10px no-repeat,
+    var(--yr-accent);
+}
+[aria-multiselectable="true"] .yr-resource-option[aria-selected="true"]::after {
+  display: none;
+}

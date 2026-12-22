@@ -49,7 +49,7 @@ func resourcePickerCases() []resourcePickerCase {
 		{
 			name: "selected",
 			c: ResourcePicker(pickerLabel, pickerName, pickerType, &ResourcePickerProps{
-				Selected: &pickerPage,
+				Selected: []Resource{pickerPage},
 				Results:  ResourceOption(pickerType, pickerPage, &ResourceOptionProps{Selected: true}),
 			}),
 			want: []string{
@@ -118,6 +118,30 @@ func resourcePickerPartCases() []resourcePickerCase {
 				`lucide-file-text`,
 			},
 			notWant: []string{`yr-resource-option-path`},
+		},
+		{
+			name: "multiple",
+			c: ResourcePicker(pickerLabel, pickerName, pickerType, &ResourcePickerProps{
+				Multiple: true,
+				Optional: true,
+				Selected: []Resource{pickerPage, {ID: "def456", Title: "Roadmap"}},
+			}),
+			want: []string{
+				`data-multiple`,
+				`aria-multiselectable="true"`,
+				`<input type="hidden" name="update_page_id" value="abc123">` +
+					`<input type="hidden" name="update_page_id" value="def456">`,
+				`>2 Notion pages</span>`,
+				`aria-label="Remove Roadmap"`,
+				`yr-resource-picker-chip-template`,
+			},
+			notWant: []string{`yr-resource-picker-value"`, `yr-resource-picker-clear`},
+		},
+		{
+			name:    "multiple empty",
+			c:       ResourcePicker(pickerLabel, pickerName, pickerType, &ResourcePickerProps{Multiple: true}),
+			want:    []string{`>Choose Notion pages…</span>`, `<span class="yr-resource-picker-values"></span>`},
+			notWant: []string{`type="hidden"`},
 		},
 		{
 			name: "type copy with article and plural",

@@ -9,6 +9,9 @@
 //     with one, htmx swaps server results into the list and this element
 //     re-marks the selected option after each swap
 //   - "Paste a link or ID" submits the pasted text as the value
+//   - with data-multiple, picking toggles a value instead: each value is a
+//     hidden input plus a removable chip, the panel stays open, the trigger
+//     shows a count, and `change` fires on the element itself
 //   - with data-parent, the picker is scoped by another picker's hidden
 //     input: disabled until it has a value, cleared when it changes, its
 //     value sent with each search, and (locally) options whose
@@ -27,12 +30,18 @@ export class YrResourcePicker extends HTMLElement {
   private emptyMessage: HTMLLIElement | null = null;
   private parent: HTMLInputElement | null = null;
   private stale = false;
+  private multiple = false;
+  private valuesBox: HTMLElement | null = null;
+  private chips: HTMLElement | null = null;
+  private chipTemplate: HTMLTemplateElement | null = null;
 
   connectedCallback() {
     const trigger = this.querySelector<HTMLButtonElement>(
       '.yr-resource-picker-trigger',
     );
-    const value = this.querySelector<HTMLInputElement>('input[type="hidden"]');
+    const value =
+      this.querySelector<HTMLInputElement>('input[type="hidden"]') ??
+      document.createElement('input');
     const panel = this.querySelector<HTMLElement>('.yr-resource-picker-panel');
     const search = this.querySelector<HTMLInputElement>(
       '.yr-resource-picker-search-input',
@@ -52,6 +61,11 @@ export class YrResourcePicker extends HTMLElement {
     this.manualForm = this.querySelector('.yr-resource-picker-manual-form');
     this.manualInput = this.querySelector('.yr-resource-picker-manual-input');
     this.manualUse = this.querySelector('.yr-resource-picker-manual-use');
+    this.multiple = this.hasAttribute('data-multiple');
+    this.valuesBox = this.querySelector('.yr-resource-picker-values');
+    this.chips = this.querySelector('.yr-resource-picker-chips');
+    this.chipTemplate = this.querySelector('.yr-resource-picker-chip-template');
+    this.chips?.addEventListener('click', this.handleChipsClick);
 
     this.trigger.addEventListener('click', this.handleTriggerClick);
     this.search.addEventListener('input', this.handleSearchInput);
@@ -79,7 +93,94 @@ export class YrResourcePicker extends HTMLElement {
 
   disconnectedCallback() {
     document.removeEventListener('click', this.handleDocumentClick);
+    this.chips?.removeEventListener('click', this.handleChipsClick);
     this.parent?.removeEventListener('change', this.handleParentChange);
+  }
+
+  // The submitted values: every hidden input with Multiple, else the one.
+  private values(): string[] {
+    if (!this.multiple)
+      return this.value.value === '' ? [] : [this.value.value];
+    return Array.from(
+      this.valuesBox?.querySelectorAll<HTMLInputElement>(
+        'input[type="hidden"]',
+      ) ?? [],
+      (input) => input.value,
+    );
+  }
+
+  // Trigger text when nothing (single) or anything (multiple) is shown as
+  // the value: the parent prompt, the selection count, or the placeholder.
+  private placeholderText(): string {
+    if (this.parent && this.parent.value === '')
+      return this.dataset.parentPlaceholder ?? '';
+    const n = this.multiple ? this.values().length : 0;
+    if (n === 1) return `1 ${this.dataset.label ?? ''}`;
+    if (n > 1) return `${n} ${this.dataset.plural ?? ''}`;
+    return this.dataset.placeholder ?? '';
+  }
+
+  private renderPlaceholder() {
+    const placeholder = this.trigger.querySelector<HTMLElement>(
+      '.yr-resource-picker-placeholder',
+    );
+    if (placeholder) placeholder.textContent = this.placeholderText();
+  }
+
+  private addValue(id: string, title: string, path: string) {
+    if (!this.valuesBox || this.values().includes(id)) return;
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = this.dataset.name ?? '';
+    input.value = id;
+    this.valuesBox.append(input);
+    const chip = this.chipTemplate?.content.firstElementChild?.cloneNode(
+      true,
+    ) as HTMLElement | undefined;
+    if (chip && this.chips) {
+      chip.dataset.value = id;
+      const titleEl = chip.querySelector<HTMLElement>(
+        '.yr-resource-picker-chip-title',
+      );
+      if (titleEl) {
+        titleEl.textContent = title;
+        titleEl.title = path;
+      }
+      chip
+        .querySelector('.yr-resource-picker-chip-remove')
+        ?.setAttribute('aria-label', `Remove ${title}`);
+      this.chips.append(chip);
+    }
+    this.multiChanged();
+  }
+
+  private removeValue(id: string) {
+    for (const input of Array.from(
+      this.valuesBox?.querySelectorAll<HTMLInputElement>(
+        'input[type="hidden"]',
+      ) ?? [],
+    )) {
+      if (input.value === id) input.remove();
+    }
+    for (const chip of Array.from(
+      this.chips?.querySelectorAll<HTMLElement>('.yr-resource-picker-chip') ??
+        [],
+    )) {
+      if (chip.dataset.value === id) chip.remove();
+    }
+    this.multiChanged();
+  }
+
+  private multiChanged() {
+    this.renderPlaceholder();
+    this.markSelected();
+    this.dispatchEvent(new Event('change', { bubbles: true }));
+    this.dispatchEvent(
+      new CustomEvent('yr-resource-picker:change', {
+        bubbles: true,
+        detail: { values: this.values() },
+      }),
+    );
   }
 
   private get searchesServer() {
@@ -92,13 +193,7 @@ export class YrResourcePicker extends HTMLElement {
     if (!this.parent) return;
     const ready = this.parent.value !== '';
     this.trigger.disabled = !ready;
-    const placeholder = this.trigger.querySelector<HTMLElement>(
-      '.yr-resource-picker-placeholder',
-    );
-    const text = ready
-      ? this.dataset.placeholder
-      : this.dataset.parentPlaceholder;
-    if (placeholder && text) placeholder.textContent = text;
+    this.renderPlaceholder();
   }
 
   private get isOpen() {
@@ -174,10 +269,11 @@ export class YrResourcePicker extends HTMLElement {
   }
 
   private markSelected() {
+    const selected = new Set(this.values());
     for (const option of this.allOptions()) {
       option.setAttribute(
         'aria-selected',
-        String(option.dataset.value === this.value.value),
+        String(selected.has(option.dataset.value ?? '')),
       );
     }
   }
@@ -212,6 +308,17 @@ export class YrResourcePicker extends HTMLElement {
   }
 
   private pickOption(option: HTMLElement) {
+    if (this.multiple) {
+      const id = option.dataset.value ?? '';
+      if (this.values().includes(id)) this.removeValue(id);
+      else
+        this.addValue(
+          id,
+          option.dataset.title ?? '',
+          option.dataset.path ?? '',
+        );
+      return;
+    }
     this.pick(
       option.dataset.value ?? '',
       option.dataset.title ?? '',
@@ -262,6 +369,11 @@ export class YrResourcePicker extends HTMLElement {
   private useManual() {
     const text = this.manualInput?.value.trim() ?? '';
     if (text === '') return;
+    if (this.multiple) {
+      this.addValue(text, text, 'Entered manually');
+      if (this.manualInput) this.manualInput.value = '';
+      return;
+    }
     this.pick(text, text, 'Entered manually');
     this.close(true);
   }
@@ -316,6 +428,17 @@ export class YrResourcePicker extends HTMLElement {
     this.trigger.focus();
   };
 
+  private handleChipsClick = (event: Event) => {
+    const remove = (event.target as Element).closest(
+      '.yr-resource-picker-chip-remove',
+    );
+    const chip = remove?.closest<HTMLElement>('.yr-resource-picker-chip');
+    if (!chip) return;
+    event.stopPropagation();
+    this.removeValue(chip.dataset.value ?? '');
+    this.trigger.focus();
+  };
+
   private handleManualToggle = () => this.showManual(true);
 
   private handleManualUse = () => this.useManual();
@@ -330,7 +453,9 @@ export class YrResourcePicker extends HTMLElement {
   // The parent's selection changed: this picker's value no longer applies,
   // and server results must be fetched again for the new scope.
   private handleParentChange = () => {
-    if (this.value.value !== '') this.pick('', '', '');
+    if (this.multiple) {
+      for (const id of this.values()) this.removeValue(id);
+    } else if (this.value.value !== '') this.pick('', '', '');
     this.search.value = '';
     if (this.searchesServer) {
       this.results.replaceChildren();

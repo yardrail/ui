@@ -1,7 +1,7 @@
 package main
 
 // resourcePickerExamples covers the empty, selected, optional, manual-entry, server-search,
-// error and disconnected states, several resource types, a picker scoped by a parent picker, the
+// error and disconnected states, several resource types, a picker scoped by a parent picker, multiple selection, the
 // fragments a search endpoint returns, and the picker in the install flow's inputs step.
 func resourcePickerExamples() []Example {
 	return []Example{
@@ -11,6 +11,7 @@ func resourcePickerExamples() []Example {
 		{Name: "manual-entry", Component: resourcePickerManualEntry(), DisplayURL: ""},
 		{Name: "types", Component: resourcePickerTypes(), DisplayURL: ""},
 		{Name: "dependent", Component: resourcePickerDependent(), DisplayURL: ""},
+		{Name: "multiple", Component: resourcePickerMultiple(), DisplayURL: ""},
 		{Name: "server-search", Component: resourcePickerServerSearch(), DisplayURL: ""},
 		{Name: "error", Component: resourcePickerError(), DisplayURL: ""},
 		{Name: "disconnected", Component: resourcePickerDisconnected(), DisplayURL: ""},

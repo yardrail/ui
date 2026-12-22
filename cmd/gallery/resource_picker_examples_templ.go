@@ -273,7 +273,7 @@ func resourcePickerSelected() templ.Component {
 			}
 			ctx = templ.InitializeContext(ctx)
 			templ_7745c5c3_Err = ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
-				Selected: &exampleNotionPages[0],
+				Selected: []ui.Resource{exampleNotionPages[0]},
 				Results:  exampleResults(exampleNotionPage, exampleNotionPages, exampleNotionPages[0].ID),
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
@@ -323,7 +323,7 @@ func resourcePickerOptional() templ.Component {
 			}
 			ctx = templ.InitializeContext(ctx)
 			templ_7745c5c3_Err = ui.ResourcePicker("Archive page", "archive_page_id", exampleNotionPage, &ui.ResourcePickerProps{
-				Selected: &exampleNotionPages[3],
+				Selected: []ui.Resource{exampleNotionPages[3]},
 				Results:  exampleResults(exampleNotionPage, exampleNotionPages, exampleNotionPages[3].ID),
 				Optional: true,
 				Hint:     "Leave empty to skip archiving.",
@@ -558,9 +558,10 @@ func resourcePickerMondayPair() templ.Component {
 	})
 }
 
-// resourcePickerServerSearch wires the search box to an app endpoint. The gallery has no such
-// endpoint, so typing here leaves the recent pages in place.
-func resourcePickerServerSearch() templ.Component {
+// resourcePickerMultiple chooses several Monday groups of one board, as ListBoardItems' groupIds
+// takes them, plus several Notion pages with a pasted ID. Selections show as chips; the panel stays
+// open while toggling.
+func resourcePickerMultiple() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -593,11 +594,37 @@ func resourcePickerServerSearch() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
-				SearchURL: "/connectors/notion/resources",
-				Results:   exampleResults(exampleNotionPage, exampleNotionPages, ""),
-				Attrs:     templ.Attributes{"hx-vals": `{"type":"notion:Page"}`},
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<form style=\"display:flex;flex-direction:column;gap:1rem\" action=\"#\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = ui.ResourcePicker("Board", "board_id", exampleMondayBoard, &ui.ResourcePickerProps{
+				Selected: []ui.Resource{exampleMondayBoards[0]},
+				Results:  exampleResults(exampleMondayBoard, exampleMondayBoards, exampleMondayBoards[0].ID),
 			}).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = ui.ResourcePicker("Groups to watch", "group_ids", exampleMondayGroup, &ui.ResourcePickerProps{
+				Multiple: true,
+				Selected: exampleMondayGroups[:2],
+				Results:  exampleResults(exampleMondayGroup, exampleMondayGroups, ""),
+				Parent:   &ui.ResourceParent{Name: "board_id", Type: exampleMondayBoard},
+				Hint:     "The workflow reports on items in these groups.",
+			}).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = ui.ResourcePicker("Reference pages", "reference_page_ids", exampleNotionPage, &ui.ResourcePickerProps{
+				Multiple:    true,
+				Optional:    true,
+				Results:     exampleResults(exampleNotionPage, exampleNotionPages, ""),
+				ManualEntry: true,
+			}).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -611,7 +638,9 @@ func resourcePickerServerSearch() templ.Component {
 	})
 }
 
-func resourcePickerError() templ.Component {
+// resourcePickerServerSearch wires the search box to an app endpoint. The gallery has no such
+// endpoint, so typing here leaves the recent pages in place.
+func resourcePickerServerSearch() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -645,8 +674,9 @@ func resourcePickerError() templ.Component {
 			}
 			ctx = templ.InitializeContext(ctx)
 			templ_7745c5c3_Err = ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
-				Results: exampleResults(exampleNotionPage, exampleNotionPages, ""),
-				Error:   "Choose the page to append updates to.",
+				SearchURL: "/connectors/notion/resources",
+				Results:   exampleResults(exampleNotionPage, exampleNotionPages, ""),
+				Attrs:     templ.Attributes{"hx-vals": `{"type":"notion:Page"}`},
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -661,7 +691,7 @@ func resourcePickerError() templ.Component {
 	})
 }
 
-func resourcePickerDisconnected() templ.Component {
+func resourcePickerError() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -695,6 +725,56 @@ func resourcePickerDisconnected() templ.Component {
 			}
 			ctx = templ.InitializeContext(ctx)
 			templ_7745c5c3_Err = ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
+				Results: exampleResults(exampleNotionPage, exampleNotionPages, ""),
+				Error:   "Choose the page to append updates to.",
+			}).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			return nil
+		})
+		templ_7745c5c3_Err = resourcePickerFrame().Render(templ.WithChildren(ctx, templ_7745c5c3_Var24), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+func resourcePickerDisconnected() templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var25 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var25 == nil {
+			templ_7745c5c3_Var25 = templ.NopComponent
+		}
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Var26 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
+			}
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
 				Disconnected: true,
 				ConnectURL:   "#",
 			}).Render(ctx, templ_7745c5c3_Buffer)
@@ -703,7 +783,7 @@ func resourcePickerDisconnected() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = resourcePickerFrame().Render(templ.WithChildren(ctx, templ_7745c5c3_Var24), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = resourcePickerFrame().Render(templ.WithChildren(ctx, templ_7745c5c3_Var26), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -729,12 +809,12 @@ func resourcePickerResponses() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var25 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var25 == nil {
-			templ_7745c5c3_Var25 = templ.NopComponent
+		templ_7745c5c3_Var27 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var27 == nil {
+			templ_7745c5c3_Var27 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div style=\"display:flex;flex-direction:column;gap:1rem;max-width:28rem\"><ul class=\"yr-resource-picker-results\" role=\"listbox\" aria-label=\"Matches\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<div style=\"display:flex;flex-direction:column;gap:1rem;max-width:28rem\"><ul class=\"yr-resource-picker-results\" role=\"listbox\" aria-label=\"Matches\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -746,7 +826,7 @@ func resourcePickerResponses() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</ul><ul class=\"yr-resource-picker-results\" role=\"listbox\" aria-label=\"No matches\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</ul><ul class=\"yr-resource-picker-results\" role=\"listbox\" aria-label=\"No matches\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -754,7 +834,7 @@ func resourcePickerResponses() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</ul><ul class=\"yr-resource-picker-results\" role=\"listbox\" aria-label=\"Search failed\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</ul><ul class=\"yr-resource-picker-results\" role=\"listbox\" aria-label=\"Search failed\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -762,7 +842,7 @@ func resourcePickerResponses() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</ul></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</ul></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -788,12 +868,12 @@ func resourcePickerInstallStep() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var26 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var26 == nil {
-			templ_7745c5c3_Var26 = templ.NopComponent
+		templ_7745c5c3_Var28 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var28 == nil {
+			templ_7745c5c3_Var28 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var27 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var29 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -805,7 +885,7 @@ func resourcePickerInstallStep() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<h1 class=\"auth-heading\">Set default inputs</h1><p class=\"auth-subhead\">These values pre-fill every run. Leave a field blank to use the workflow's own default.</p><form class=\"yr-auth-card-form\" method=\"post\" action=\"#\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<h1 class=\"auth-heading\">Set default inputs</h1><p class=\"auth-subhead\">These values pre-fill every run. Leave a field blank to use the workflow's own default.</p><form class=\"yr-auth-card-form\" method=\"post\" action=\"#\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -829,13 +909,13 @@ func resourcePickerInstallStep() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ui.AuthCard(&ui.AuthCardProps{}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var27), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.AuthCard(&ui.AuthCardProps{}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var29), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
