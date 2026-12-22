@@ -244,34 +244,13 @@
   margin-left: var(--yr-space-2);
 }
 
-/* Install-workflow mock: a centered setup step with a cancel button and
-   Cappy narrating progress, mirroring the app's SetupLayout. */
+/* Install-workflow mock: Cappy narrating progress above the step's
+   SetupCard, mirroring the app's install flow. */
 .mock-install {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--yr-space-4);
-  width: 100%;
   max-width: 720px;
-  padding: var(--yr-space-8) 0;
-}
-
-.mock-install-cancel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: flex;
-  padding: var(--yr-space-2);
-  color: var(--yr-text-muted);
-  border-radius: var(--yr-radius-full);
-}
-.mock-install-cancel:hover {
-  color: var(--yr-text);
-  background: var(--yr-surface-muted);
-}
-.mock-install-cancel svg {
-  width: 18px;
-  height: 18px;
 }
 
 .mock-cappy-narrator {
