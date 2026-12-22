@@ -142,6 +142,8 @@ var YrResourcePicker = class extends HTMLElement {
   manualInput = null;
   manualUse = null;
   emptyMessage = null;
+  parent = null;
+  stale = false;
   connectedCallback() {
     const trigger = this.querySelector(
       ".yr-resource-picker-trigger"
@@ -175,11 +177,37 @@ var YrResourcePicker = class extends HTMLElement {
     this.manualUse?.addEventListener("click", this.handleManualUse);
     this.manualInput?.addEventListener("keydown", this.handleManualKeydown);
     this.addEventListener("htmx:afterSettle", this.handleSwap);
+    this.addEventListener("htmx:configRequest", this.handleConfigRequest);
+    const parentName = this.dataset.parent;
+    if (parentName) {
+      const scope = this.closest("form") ?? document;
+      this.parent = scope.querySelector(
+        `input[name="${CSS.escape(parentName)}"]`
+      );
+      this.parent?.addEventListener("change", this.handleParentChange);
+      this.syncParent();
+    }
     document.addEventListener("click", this.handleDocumentClick);
     this.addEventListener("keydown", this.handleKeydown);
   }
   disconnectedCallback() {
     document.removeEventListener("click", this.handleDocumentClick);
+    this.parent?.removeEventListener("change", this.handleParentChange);
+  }
+  get searchesServer() {
+    return this.search.hasAttribute("hx-get");
+  }
+  // Enables the trigger only once the parent has a value, swapping the
+  // placeholder between "Choose a … first" and the picker's own.
+  syncParent() {
+    if (!this.parent) return;
+    const ready = this.parent.value !== "";
+    this.trigger.disabled = !ready;
+    const placeholder = this.trigger.querySelector(
+      ".yr-resource-picker-placeholder"
+    );
+    const text = ready ? this.dataset.placeholder : this.dataset.parentPlaceholder;
+    if (placeholder && text) placeholder.textContent = text;
   }
   get isOpen() {
     return this.hasAttribute("open");
@@ -188,6 +216,14 @@ var YrResourcePicker = class extends HTMLElement {
     this.setAttribute("open", "");
     this.panel.hidden = false;
     this.trigger.setAttribute("aria-expanded", "true");
+    if (this.searchesServer) {
+      if (this.stale) {
+        this.stale = false;
+        this.search.dispatchEvent(new Event("search"));
+      }
+    } else {
+      this.filter(this.search.value);
+    }
     this.markSelected();
     this.search.focus();
   }
@@ -284,10 +320,12 @@ var YrResourcePicker = class extends HTMLElement {
   // Local filtering, used only when the search box has no htmx endpoint.
   filter(query) {
     const q2 = query.trim().toLowerCase();
+    const parentValue = this.parent?.value;
     let shown = 0;
     for (const option of this.allOptions()) {
       const haystack = `${option.dataset.title ?? ""} ${option.dataset.path ?? ""}`.toLowerCase();
-      const match = q2 === "" || haystack.includes(q2);
+      const inScope = parentValue === void 0 || option.dataset.parentId === void 0 || option.dataset.parentId === parentValue;
+      const match = inScope && (q2 === "" || haystack.includes(q2));
       option.hidden = !match;
       if (match) shown++;
     }
@@ -297,7 +335,8 @@ var YrResourcePicker = class extends HTMLElement {
         this.emptyMessage.className = "yr-resource-picker-message";
         this.emptyMessage.setAttribute("role", "presentation");
       }
-      this.emptyMessage.textContent = `No results for \u201C${query.trim()}\u201D`;
+      const plural = this.dataset.plural ?? "results";
+      this.emptyMessage.textContent = `No ${plural} match \u201C${query.trim()}\u201D.`;
       this.results.append(this.emptyMessage);
     } else {
       this.emptyMessage?.remove();
@@ -323,7 +362,7 @@ var YrResourcePicker = class extends HTMLElement {
     else this.open();
   };
   handleSearchInput = () => {
-    if (!this.search.hasAttribute("hx-get")) this.filter(this.search.value);
+    if (!this.searchesServer) this.filter(this.search.value);
   };
   handleSearchKeydown = (event) => {
     switch (event.key) {
@@ -367,6 +406,24 @@ var YrResourcePicker = class extends HTMLElement {
       event.preventDefault();
       this.useManual();
     }
+  };
+  // The parent's selection changed: this picker's value no longer applies,
+  // and server results must be fetched again for the new scope.
+  handleParentChange = () => {
+    if (this.value.value !== "") this.pick("", "", "");
+    this.search.value = "";
+    if (this.searchesServer) {
+      this.results.replaceChildren();
+      this.stale = true;
+    }
+    this.syncParent();
+  };
+  // Sends the parent's value with each search, under the parent's name.
+  handleConfigRequest = (event) => {
+    const name = this.dataset.parent;
+    if (!this.parent || !name) return;
+    const detail = event.detail;
+    detail.parameters[name] = this.parent.value;
   };
   handleSwap = () => {
     this.markSelected();

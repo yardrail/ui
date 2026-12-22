@@ -35,6 +35,12 @@ yr-resource-picker[open] .yr-resource-picker-trigger {
   border-color: var(--yr-accent);
   box-shadow: 0 0 0 3px var(--yr-accent-subtle);
 }
+/* Disabled: a Parent picker has no value yet. */
+.yr-resource-picker-trigger:disabled {
+  cursor: not-allowed;
+  background: var(--yr-bg);
+}
+
 .yr-field--invalid .yr-resource-picker-trigger {
   border-color: var(--yr-danger);
 }
