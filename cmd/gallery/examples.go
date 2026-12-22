@@ -53,6 +53,7 @@ func ExampleGroups() []ExampleGroup {
 		{Component: "brand", Examples: brandExamples()},
 		{Component: "rating", Examples: ratingExamples()},
 		{Component: "field", Examples: fieldExamples()},
+		{Component: "resource-picker", Examples: resourcePickerExamples()},
 		{Component: "form", Examples: formExamples()},
 		{Component: "table", Examples: tableExamples()},
 		{Component: "row-edit", Examples: rowEditExamples()},

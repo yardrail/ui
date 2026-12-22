@@ -1,0 +1,322 @@
+package ui
+
+// Resource is one item in an external service, such as a Notion page or a Google Drive file,
+// that a ResourcePicker offers or has selected.
+type Resource struct {
+	// ID is the service's identifier for the resource; it is the value the picker submits.
+	ID string
+	// Title is the resource's display name.
+	Title string
+	// Path locates the resource inside the service, for example "Engineering / Specs".
+	Path string
+	// Icon replaces the default file icon on the resource's option.
+	Icon templ.Component
+}
+
+// ResourcePickerProps holds a ResourcePicker's optional settings; every zero value is the default.
+type ResourcePickerProps struct {
+	// Connector is the connector's icon, usually a ConnectorPill, shown at the start of the trigger.
+	Connector templ.Component
+	// ConnectorName names the service in the default copy, for example "Notion".
+	ConnectorName string
+	// Selected is the current value. Nil renders the placeholder.
+	Selected *Resource
+	// Placeholder is the trigger text when nothing is selected. It defaults to
+	// "Choose from <ConnectorName>…".
+	Placeholder string
+	// SearchURL is the endpoint the search box queries with htmx as the user types, sending the
+	// query as q. The endpoint responds with ResourceOption rows, or a ResourcePickerMessage, which
+	// replace the results list. Without SearchURL the picker filters Results in the browser.
+	SearchURL string
+	// Results are the options rendered before the user searches, for example recent resources.
+	Results templ.Component
+	// ManualEntry adds a "Paste a link or ID" escape hatch for resources search cannot find. The
+	// pasted text is submitted as-is, so the service must accept a link or an ID.
+	ManualEntry bool
+	// Disconnected replaces the picker with a prompt to connect the service first.
+	Disconnected bool
+	// ConnectURL is where the Disconnected prompt's link goes.
+	ConnectURL string
+	// Hint is help text shown under the picker.
+	Hint string
+	// Error is a validation message. Non-empty marks the picker invalid.
+	Error string
+	// Optional appends " (optional)" to the label and lets the user clear the selection.
+	Optional bool
+	// Attrs holds htmx and script hooks for the search <input>, such as hx-vals naming the
+	// connector, filtered by the Attrs allow-list.
+	Attrs templ.Attributes
+}
+
+func (p *ResourcePickerProps) placeholder() string {
+	switch {
+	case p.Placeholder != "":
+		return p.Placeholder
+	case p.ConnectorName != "":
+		return "Choose from " + p.ConnectorName + "…"
+	default:
+		return "Choose a resource…"
+	}
+}
+
+func (p *ResourcePickerProps) searchPlaceholder() string {
+	if p.ConnectorName != "" {
+		return "Search " + p.ConnectorName
+	}
+
+	return "Search"
+}
+
+func (p *ResourcePickerProps) selectedID() string {
+	if p.Selected == nil {
+		return ""
+	}
+
+	return p.Selected.ID
+}
+
+func (p *ResourcePickerProps) selectedTitle() string {
+	if p.Selected == nil {
+		return ""
+	}
+
+	return p.Selected.Title
+}
+
+func (p *ResourcePickerProps) selectedPath() string {
+	if p.Selected == nil {
+		return ""
+	}
+
+	return p.Selected.Path
+}
+
+// resourcePickerSearchAttrs returns the search input's filtered Attrs plus, with a SearchURL, the
+// library-owned htmx wiring that swaps results into the list.
+func resourcePickerSearchAttrs(ids fieldIDs, p *ResourcePickerProps) templ.Attributes {
+	attrs := filterAttrs("ResourcePicker", p.Attrs)
+	if p.SearchURL != "" {
+		attrs["hx-get"] = p.SearchURL
+		attrs["hx-trigger"] = "input changed delay:250ms, search"
+		attrs["hx-target"] = "#" + ids.input + "-results"
+		attrs["hx-swap"] = "innerHTML"
+	}
+
+	return attrs
+}
+
+// resourcePickerDescribedBy returns the hint and error ids, space-separated.
+func resourcePickerDescribedBy(ids fieldIDs, p *ResourcePickerProps) string {
+	switch {
+	case p.Hint != "" && p.Error != "":
+		return ids.hint + " " + ids.error
+	case p.Hint != "":
+		return ids.hint
+	case p.Error != "":
+		return ids.error
+	default:
+		return ""
+	}
+}
+
+// ResourcePicker renders a labelled combobox for choosing one resource from an external service
+// through its connector. It submits the chosen resource's ID as name.
+func ResourcePicker(label, name string, p *ResourcePickerProps) templ.Component {
+	requireArg("ResourcePicker", "label", label)
+	requireArg("ResourcePicker", "name", name)
+
+	return resourcePicker(label, name, p)
+}
+
+templ resourcePicker(label, name string, p *ResourcePickerProps) {
+	{{ ids := newFieldIDs(ctx, name) }}
+	{{ fp := FieldProps{Optional: p.Optional, Error: p.Error} }}
+	<div class={ fieldClass(&fp) }>
+		<label id={ ids.input + "-label" } for={ ids.input }>{ fieldLabel(label, &fp) }</label>
+		if p.Disconnected {
+			<div class="yr-resource-picker yr-resource-picker--disconnected">
+				<input type="hidden" name={ name } value={ p.selectedID() }/>
+				<div class="yr-resource-picker-trigger" id={ ids.input } aria-disabled="true">
+					if p.Connector != nil {
+						<span class="yr-resource-picker-connector">
+							@p.Connector
+						</span>
+					}
+					<span class="yr-resource-picker-placeholder">
+						if p.ConnectorName != "" {
+							{ p.ConnectorName } isn't connected yet.
+						} else {
+							This connector isn't connected yet.
+						}
+					</span>
+					if p.ConnectURL != "" {
+						<a class="yr-resource-picker-connect" href={ templ.SafeURL(p.ConnectURL) }>Connect</a>
+					}
+				</div>
+			</div>
+		} else {
+			<yr-resource-picker class="yr-resource-picker">
+				<input type="hidden" name={ name } value={ p.selectedID() }/>
+				<button
+					type="button"
+					class="yr-resource-picker-trigger"
+					id={ ids.input }
+					aria-haspopup="listbox"
+					aria-expanded="false"
+					aria-controls={ ids.input + "-panel" }
+					if d := resourcePickerDescribedBy(ids, p); d != "" {
+						aria-describedby={ d }
+					}
+					if p.Error != "" {
+						aria-invalid="true"
+					}
+				>
+					if p.Connector != nil {
+						<span class="yr-resource-picker-connector">
+							@p.Connector
+						</span>
+					}
+					<span class="yr-resource-picker-value" hidden?={ p.Selected == nil }>
+						<span class="yr-resource-picker-title">{ p.selectedTitle() }</span>
+						<span class="yr-resource-picker-path">{ p.selectedPath() }</span>
+					</span>
+					<span class="yr-resource-picker-placeholder" hidden?={ p.Selected != nil }>{ p.placeholder() }</span>
+					<span class="yr-resource-picker-chevron">
+						@IconChevronDown()
+					</span>
+				</button>
+				if p.Optional {
+					<button
+						type="button"
+						class="yr-resource-picker-clear"
+						aria-label={ "Clear " + label }
+						hidden?={ p.Selected == nil }
+					>
+						@IconX()
+					</button>
+				}
+				<div class="yr-resource-picker-panel" id={ ids.input + "-panel" } hidden>
+					<div class="yr-resource-picker-search">
+						<span class="yr-resource-picker-search-icon">
+							@IconSearch()
+						</span>
+						<input
+							class="yr-resource-picker-search-input"
+							type="search"
+							name="q"
+							form={ ids.input + "-detached" }
+							role="combobox"
+							aria-autocomplete="list"
+							aria-expanded="true"
+							aria-controls={ ids.input + "-results" }
+							aria-label={ p.searchPlaceholder() }
+							placeholder={ p.searchPlaceholder() }
+							autocomplete="off"
+							{ resourcePickerSearchAttrs(ids, p)... }
+						/>
+					</div>
+					<ul class="yr-resource-picker-results" id={ ids.input + "-results" } role="listbox" aria-labelledby={ ids.input + "-label" }>
+						if p.Results != nil {
+							@p.Results
+						}
+					</ul>
+					if p.ManualEntry {
+						<div class="yr-resource-picker-manual">
+							<button type="button" class="yr-resource-picker-manual-toggle">Paste a link or ID</button>
+							<div class="yr-resource-picker-manual-form" hidden>
+								<input
+									class="yr-resource-picker-manual-input"
+									type="text"
+									form={ ids.input + "-detached" }
+									aria-label="Link or ID"
+									placeholder="Paste a link or ID"
+									autocomplete="off"
+								/>
+								<button type="button" class="yr-resource-picker-manual-use">Use</button>
+							</div>
+						</div>
+					}
+				</div>
+			</yr-resource-picker>
+		}
+		if p.Hint != "" {
+			<span id={ ids.hint }>{ p.Hint }</span>
+		}
+		if p.Error != "" {
+			<span class="yr-field-error" id={ ids.error }>{ p.Error }</span>
+		}
+	</div>
+}
+
+// ResourceOptionProps holds a ResourceOption's optional settings; every zero value is the default.
+type ResourceOptionProps struct {
+	// Selected marks the option as the picker's current value.
+	Selected bool
+}
+
+// ResourceOption renders one result row of a ResourcePicker, inside its Results or as part of a
+// SearchURL response.
+func ResourceOption(r Resource, p *ResourceOptionProps) templ.Component {
+	requireArg("ResourceOption", "r.ID", r.ID)
+	requireArg("ResourceOption", "r.Title", r.Title)
+
+	return resourceOption(r, p)
+}
+
+func resourceOptionSelected(p *ResourceOptionProps) string {
+	if p.Selected {
+		return "true"
+	}
+
+	return "false"
+}
+
+templ resourceOption(r Resource, p *ResourceOptionProps) {
+	<li
+		class="yr-resource-option"
+		role="option"
+		aria-selected={ resourceOptionSelected(p) }
+		data-value={ r.ID }
+		data-title={ r.Title }
+		data-path={ r.Path }
+	>
+		<span class="yr-resource-option-icon">
+			if r.Icon != nil {
+				@r.Icon
+			} else {
+				@IconFileText()
+			}
+		</span>
+		<span class="yr-resource-option-text">
+			<span class="yr-resource-option-title">{ r.Title }</span>
+			if r.Path != "" {
+				<span class="yr-resource-option-path">{ r.Path }</span>
+			}
+		</span>
+	</li>
+}
+
+// ResourcePickerMessageProps holds a ResourcePickerMessage's optional settings.
+type ResourcePickerMessageProps struct {
+	// Error styles the message as a failure, such as the service rejecting the search.
+	Error bool
+}
+
+// ResourcePickerMessage renders a non-selectable line in a ResourcePicker's results, such as
+// "No pages match" or a search failure.
+func ResourcePickerMessage(message string, p *ResourcePickerMessageProps) templ.Component {
+	requireArg("ResourcePickerMessage", "message", message)
+
+	return resourcePickerMessage(message, p)
+}
+
+templ resourcePickerMessage(message string, p *ResourcePickerMessageProps) {
+	<li
+		if p.Error {
+			class="yr-resource-picker-message yr-resource-picker-message--error"
+		} else {
+			class="yr-resource-picker-message"
+		}
+		role="presentation"
+	>{ message }</li>
+}

@@ -7,6 +7,7 @@ import '../pkg/rating';
 import '../pkg/empty_state';
 import '../pkg/copy_field';
 import '../pkg/dropdown_menu';
+import '../pkg/resource_picker';
 import '../pkg/account_menu';
 import '../pkg/live_duration';
 import '../pkg/tabs';

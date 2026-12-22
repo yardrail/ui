@@ -1,0 +1,156 @@
+package main
+
+import ui "github.com/yardrail/ui/pkg"
+
+// exampleNotionPages are the recent pages the Notion examples offer.
+var exampleNotionPages = []ui.Resource{
+	{ID: "1a2b3c4d5e6f47a8b9c0d1e2f3a4b5c6", Title: "Weekly product update", Path: "Product / Updates"},
+	{ID: "2b3c4d5e6f7a48b9c0d1e2f3a4b5c6d7", Title: "Customer onboarding checklist", Path: "Customer Success / Playbooks"},
+	{ID: "3c4d5e6f7a8b49c0d1e2f3a4b5c6d7e8", Title: "Q1 roadmap", Path: "Product / Planning"},
+	{ID: "4d5e6f7a8b9c4ad1e2f3a4b5c6d7e8f9", Title: "Incident postmortems", Path: "Engineering"},
+	{ID: "5e6f7a8b9c0d4be2f3a4b5c6d7e8f9a0", Title: "Release notes — December", Path: "Product / Updates"},
+}
+
+templ exampleNotionIcon() {
+	@ui.ConnectorPill(&ui.ConnectorPillProps{Title: "Notion"}) {
+		N
+	}
+}
+
+// exampleNotionResults renders exampleNotionPages, marking selectedID.
+templ exampleNotionResults(selectedID string) {
+	for _, r := range exampleNotionPages {
+		@ui.ResourceOption(r, &ui.ResourceOptionProps{Selected: r.ID == selectedID})
+	}
+}
+
+templ resourcePickerFrame() {
+	<div style="max-width:28rem;min-height:22rem">
+		{ children... }
+	</div>
+}
+
+templ resourcePickerDefault() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Update page", "update_page_id", &ui.ResourcePickerProps{
+			Connector:     exampleNotionIcon(),
+			ConnectorName: "Notion",
+			Results:       exampleNotionResults(""),
+			Hint:          "The Notion page the workflow appends each update to.",
+		})
+	}
+}
+
+templ resourcePickerSelected() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Update page", "update_page_id", &ui.ResourcePickerProps{
+			Connector:     exampleNotionIcon(),
+			ConnectorName: "Notion",
+			Selected:      &exampleNotionPages[0],
+			Results:       exampleNotionResults(exampleNotionPages[0].ID),
+		})
+	}
+}
+
+templ resourcePickerOptional() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Archive page", "archive_page_id", &ui.ResourcePickerProps{
+			Connector:     exampleNotionIcon(),
+			ConnectorName: "Notion",
+			Selected:      &exampleNotionPages[3],
+			Results:       exampleNotionResults(exampleNotionPages[3].ID),
+			Optional:      true,
+			Hint:          "Leave empty to skip archiving.",
+		})
+	}
+}
+
+templ resourcePickerManualEntry() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Update page", "update_page_id", &ui.ResourcePickerProps{
+			Connector:     exampleNotionIcon(),
+			ConnectorName: "Notion",
+			Results:       exampleNotionResults(""),
+			ManualEntry:   true,
+			Hint:          "Can't find it? Paste the page's link.",
+		})
+	}
+}
+
+// resourcePickerServerSearch wires the search box to an app endpoint. The gallery has no such
+// endpoint, so typing here leaves the recent pages in place.
+templ resourcePickerServerSearch() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Update page", "update_page_id", &ui.ResourcePickerProps{
+			Connector:     exampleNotionIcon(),
+			ConnectorName: "Notion",
+			SearchURL:     "/connectors/notion/resources",
+			Results:       exampleNotionResults(""),
+			Attrs:         templ.Attributes{"hx-vals": `{"type":"page"}`},
+		})
+	}
+}
+
+templ resourcePickerError() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Update page", "update_page_id", &ui.ResourcePickerProps{
+			Connector:     exampleNotionIcon(),
+			ConnectorName: "Notion",
+			Results:       exampleNotionResults(""),
+			Error:         "Choose the page to append updates to.",
+		})
+	}
+}
+
+templ resourcePickerDisconnected() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Update page", "update_page_id", &ui.ResourcePickerProps{
+			Connector:     exampleNotionIcon(),
+			ConnectorName: "Notion",
+			Disconnected:  true,
+			ConnectURL:    "#",
+		})
+	}
+}
+
+// resourcePickerResponses shows each fragment a SearchURL endpoint can return, as htmx swaps it
+// into the results list.
+templ resourcePickerResponses() {
+	<div style="display:flex;flex-direction:column;gap:1rem;max-width:28rem">
+		<ul class="yr-resource-picker-results" role="listbox" aria-label="Matches">
+			@ui.ResourceOption(exampleNotionPages[2], &ui.ResourceOptionProps{})
+			@ui.ResourceOption(ui.Resource{
+				ID:    "6f7a8b9c0d1e4cf3a4b5c6d7e8f9a0b1",
+				Title: "Roadmap database",
+				Path:  "Product",
+				Icon:  ui.IconDatabase(),
+			}, &ui.ResourceOptionProps{Selected: true})
+		</ul>
+		<ul class="yr-resource-picker-results" role="listbox" aria-label="No matches">
+			@ui.ResourcePickerMessage("No pages match “roadmpa”.", &ui.ResourcePickerMessageProps{})
+		</ul>
+		<ul class="yr-resource-picker-results" role="listbox" aria-label="Search failed">
+			@ui.ResourcePickerMessage("Notion didn't respond. Try again.", &ui.ResourcePickerMessageProps{Error: true})
+		</ul>
+	</div>
+}
+
+// resourcePickerInstallStep shows the picker in the install flow's "Set default inputs" step,
+// next to plain fields.
+templ resourcePickerInstallStep() {
+	@ui.AuthCard(&ui.AuthCardProps{}) {
+		<h1 class="auth-heading">Set default inputs</h1>
+		<p class="auth-subhead">These values pre-fill every run. Leave a field blank to use the workflow's own default.</p>
+		<form class="yr-auth-card-form" method="post" action="#">
+			@ui.ResourcePicker("Update page", "update_page_id", &ui.ResourcePickerProps{
+				Connector:     exampleNotionIcon(),
+				ConnectorName: "Notion",
+				Results:       exampleNotionResults(""),
+				ManualEntry:   true,
+				Hint:          "The Notion page the workflow appends each update to.",
+			})
+			@ui.Field("Lookback days", "lookback_days", ui.FieldProps{Value: "7"})
+			@ui.Button("Continue", ui.ButtonProps{Variant: ui.ButtonPrimary, Type: ui.ButtonSubmit})
+		</form>
+	}
+}
