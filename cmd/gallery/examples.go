@@ -99,6 +99,7 @@ func ExampleGroups() []ExampleGroup {
 		{Component: "portal-space", Examples: portalSpaceExamples()},
 		{Component: "portal-workflow-detail", Examples: portalWorkflowDetailExamples()},
 		{Component: "portal-workflow-run", Examples: portalWorkflowRunExamples()},
+		{Component: "portal-install-workflow", Examples: portalInstallWorkflowExamples()},
 		{Component: "section-header", Examples: sectionHeaderExamples()},
 		{Component: "timeline-group", Examples: timelineGroupExamples()},
 		{Component: "hitl-prompt", Examples: hitlPromptExamples()},

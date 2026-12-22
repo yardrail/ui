@@ -31,6 +31,7 @@ var sections = []section{
 			"portal-space",
 			"portal-workflow-detail",
 			"portal-workflow-run",
+			"portal-install-workflow",
 		}},
 		{Slug: "msp-portal", Name: "MSP Portal", ContextSlot: nil, Components: []string{
 			"msp-dashboard",
