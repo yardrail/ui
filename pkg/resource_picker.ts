@@ -1,7 +1,9 @@
 // <yr-resource-picker> — combobox behavior for ui.ResourcePicker. The
 // server renders every part (trigger, hidden value input, search box,
 // results list, manual-entry form); this element only wires them up:
-//   - trigger toggles the panel; outside click and Escape close it
+//   - trigger toggles the panel; it closes on Escape, a click outside,
+//     focus moving outside, or the window losing focus (e.g. a click
+//     outside the iframe the picker renders in)
 //   - Arrow keys move the active option, Enter picks it
 //   - picking writes the hidden input, updates the trigger, and fires a
 //     bubbling `change` on the hidden input
@@ -71,6 +73,7 @@ export class YrResourcePicker extends HTMLElement {
     this.search.addEventListener('input', this.handleSearchInput);
     this.search.addEventListener('keydown', this.handleSearchKeydown);
     this.results.addEventListener('click', this.handleResultsClick);
+    this.results.addEventListener('mousedown', this.handleResultsMousedown);
     this.results.addEventListener('mousemove', this.handleResultsHover);
     this.clear?.addEventListener('click', this.handleClear);
     this.manualToggle?.addEventListener('click', this.handleManualToggle);
@@ -88,11 +91,14 @@ export class YrResourcePicker extends HTMLElement {
       this.syncParent();
     }
     document.addEventListener('click', this.handleDocumentClick);
+    window.addEventListener('blur', this.handleWindowBlur);
+    this.addEventListener('focusout', this.handleFocusOut);
     this.addEventListener('keydown', this.handleKeydown);
   }
 
   disconnectedCallback() {
     document.removeEventListener('click', this.handleDocumentClick);
+    window.removeEventListener('blur', this.handleWindowBlur);
     this.chips?.removeEventListener('click', this.handleChipsClick);
     this.parent?.removeEventListener('change', this.handleParentChange);
   }
@@ -378,8 +384,9 @@ export class YrResourcePicker extends HTMLElement {
     this.close(true);
   }
 
-  private handleTriggerClick = (event: Event) => {
-    event.stopPropagation();
+  // No stopPropagation here or below: other open pickers and menus rely
+  // on seeing this click to close themselves.
+  private handleTriggerClick = () => {
     if (this.isOpen) this.close();
     else this.open();
   };
@@ -415,6 +422,11 @@ export class YrResourcePicker extends HTMLElement {
     if (option) this.pickOption(option);
   };
 
+  // Clicking an option (a non-focusable <li>) would otherwise blur the
+  // search box, leaving Escape and the arrow keys dead while the panel
+  // stays open in multiple mode.
+  private handleResultsMousedown = (event: Event) => event.preventDefault();
+
   private handleResultsHover = (event: Event) => {
     const option = (event.target as Element).closest<HTMLElement>(
       '.yr-resource-option',
@@ -422,8 +434,7 @@ export class YrResourcePicker extends HTMLElement {
     if (option && !option.hasAttribute('data-active')) this.setActive(option);
   };
 
-  private handleClear = (event: Event) => {
-    event.stopPropagation();
+  private handleClear = () => {
     this.pick('', '', '');
     this.trigger.focus();
   };
@@ -434,7 +445,6 @@ export class YrResourcePicker extends HTMLElement {
     );
     const chip = remove?.closest<HTMLElement>('.yr-resource-picker-chip');
     if (!chip) return;
-    event.stopPropagation();
     this.removeValue(chip.dataset.value ?? '');
     this.trigger.focus();
   };
@@ -479,8 +489,20 @@ export class YrResourcePicker extends HTMLElement {
     this.setActive(null);
   };
 
+  // composedPath, not contains: a removed chip is detached from this
+  // element by the time the click reaches the document.
   private handleDocumentClick = (event: Event) => {
-    if (this.isOpen && !this.contains(event.target as Node)) this.close();
+    if (this.isOpen && !event.composedPath().includes(this)) this.close();
+  };
+
+  private handleWindowBlur = () => this.close();
+
+  // Tabbing (or any focus move) to an element outside the picker closes it.
+  // A null relatedTarget means focus went nowhere, e.g. a click on plain
+  // text, which handleDocumentClick or handleWindowBlur already covers.
+  private handleFocusOut = (event: FocusEvent) => {
+    const next = event.relatedTarget as Node | null;
+    if (next && !this.contains(next)) this.close();
   };
 
   private handleKeydown = (event: KeyboardEvent) => {

@@ -180,6 +180,7 @@ var YrResourcePicker = class extends HTMLElement {
     this.search.addEventListener("input", this.handleSearchInput);
     this.search.addEventListener("keydown", this.handleSearchKeydown);
     this.results.addEventListener("click", this.handleResultsClick);
+    this.results.addEventListener("mousedown", this.handleResultsMousedown);
     this.results.addEventListener("mousemove", this.handleResultsHover);
     this.clear?.addEventListener("click", this.handleClear);
     this.manualToggle?.addEventListener("click", this.handleManualToggle);
@@ -197,10 +198,13 @@ var YrResourcePicker = class extends HTMLElement {
       this.syncParent();
     }
     document.addEventListener("click", this.handleDocumentClick);
+    window.addEventListener("blur", this.handleWindowBlur);
+    this.addEventListener("focusout", this.handleFocusOut);
     this.addEventListener("keydown", this.handleKeydown);
   }
   disconnectedCallback() {
     document.removeEventListener("click", this.handleDocumentClick);
+    window.removeEventListener("blur", this.handleWindowBlur);
     this.chips?.removeEventListener("click", this.handleChipsClick);
     this.parent?.removeEventListener("change", this.handleParentChange);
   }
@@ -456,8 +460,9 @@ var YrResourcePicker = class extends HTMLElement {
     this.pick(text, text, "Entered manually");
     this.close(true);
   }
-  handleTriggerClick = (event) => {
-    event.stopPropagation();
+  // No stopPropagation here or below: other open pickers and menus rely
+  // on seeing this click to close themselves.
+  handleTriggerClick = () => {
     if (this.isOpen) this.close();
     else this.open();
   };
@@ -488,14 +493,17 @@ var YrResourcePicker = class extends HTMLElement {
     );
     if (option) this.pickOption(option);
   };
+  // Clicking an option (a non-focusable <li>) would otherwise blur the
+  // search box, leaving Escape and the arrow keys dead while the panel
+  // stays open in multiple mode.
+  handleResultsMousedown = (event) => event.preventDefault();
   handleResultsHover = (event) => {
     const option = event.target.closest(
       ".yr-resource-option"
     );
     if (option && !option.hasAttribute("data-active")) this.setActive(option);
   };
-  handleClear = (event) => {
-    event.stopPropagation();
+  handleClear = () => {
     this.pick("", "", "");
     this.trigger.focus();
   };
@@ -505,7 +513,6 @@ var YrResourcePicker = class extends HTMLElement {
     );
     const chip = remove?.closest(".yr-resource-picker-chip");
     if (!chip) return;
-    event.stopPropagation();
     this.removeValue(chip.dataset.value ?? "");
     this.trigger.focus();
   };
@@ -541,8 +548,18 @@ var YrResourcePicker = class extends HTMLElement {
     this.markSelected();
     this.setActive(null);
   };
+  // composedPath, not contains: a removed chip is detached from this
+  // element by the time the click reaches the document.
   handleDocumentClick = (event) => {
-    if (this.isOpen && !this.contains(event.target)) this.close();
+    if (this.isOpen && !event.composedPath().includes(this)) this.close();
+  };
+  handleWindowBlur = () => this.close();
+  // Tabbing (or any focus move) to an element outside the picker closes it.
+  // A null relatedTarget means focus went nowhere, e.g. a click on plain
+  // text, which handleDocumentClick or handleWindowBlur already covers.
+  handleFocusOut = (event) => {
+    const next = event.relatedTarget;
+    if (next && !this.contains(next)) this.close();
   };
   handleKeydown = (event) => {
     if (event.key === "Escape" && this.isOpen) {
