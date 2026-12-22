@@ -1,0 +1,389 @@
+/* .yr-resource-picker — combobox for choosing one resource (a Notion page,
+   a Drive file…) from an external service through its connector. Renders
+   inside a .yr-field wrapper, so the label, hint and error share Field's
+   styling. The trigger mirrors a .yr-field input; the panel mirrors
+   yr-dropdown-menu's panel, stretched to the trigger's width. */
+
+.yr-resource-picker {
+  position: relative;
+  display: block;
+  font-weight: 400;
+}
+
+.yr-resource-picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--yr-space-2);
+  width: 100%;
+  min-height: 2.5rem;
+  font: inherit;
+  font-size: var(--yr-control-font);
+  color: var(--yr-text);
+  text-align: left;
+  background: var(--yr-surface);
+  border: var(--yr-control-border-width) solid var(--yr-border);
+  border-radius: var(--yr-control-radius);
+  padding: var(--yr-control-padding-y) var(--yr-control-padding-x);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.yr-resource-picker-trigger:focus-visible,
+yr-resource-picker[open] .yr-resource-picker-trigger {
+  outline: none;
+  border-color: var(--yr-accent);
+  box-shadow: 0 0 0 3px var(--yr-accent-subtle);
+}
+/* Disabled: a Parent picker has no value yet. */
+.yr-resource-picker-trigger:disabled {
+  cursor: not-allowed;
+  background: var(--yr-bg);
+}
+
+.yr-field--invalid .yr-resource-picker-trigger {
+  border-color: var(--yr-danger);
+}
+
+.yr-resource-picker-connector {
+  display: flex;
+  flex-shrink: 0;
+}
+.yr-resource-picker-connector .yr-connector-pill--icon {
+  width: 24px;
+  height: 24px;
+}
+
+.yr-resource-picker-value {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.yr-resource-picker-title,
+.yr-resource-option-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--yr-text);
+}
+.yr-resource-picker-path,
+.yr-resource-option-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--yr-font-size-sm);
+  color: var(--yr-text-muted);
+}
+.yr-resource-picker-value[hidden],
+.yr-resource-picker-placeholder[hidden] {
+  display: none;
+}
+
+.yr-resource-picker-path:empty {
+  display: none;
+}
+
+.yr-resource-picker-placeholder {
+  flex: 1;
+  min-width: 0;
+  color: var(--yr-text-muted);
+}
+
+.yr-resource-picker-chevron {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--yr-text-muted);
+  transition: transform 0.15s;
+}
+.yr-resource-picker-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+yr-resource-picker[open] .yr-resource-picker-chevron {
+  transform: rotate(180deg);
+}
+
+/* The clear button sits over the trigger, left of the chevron — a sibling
+   rather than a child, since a button can't nest inside a button. */
+.yr-resource-picker-clear {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--yr-control-padding-x) + 1.25rem);
+  transform: translateY(-50%);
+  display: flex;
+  padding: var(--yr-space-1);
+  color: var(--yr-text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--yr-radius-md);
+  cursor: pointer;
+}
+.yr-resource-picker-clear:hover {
+  color: var(--yr-text);
+  background: var(--yr-surface-muted);
+}
+.yr-resource-picker-clear svg {
+  width: 14px;
+  height: 14px;
+}
+.yr-resource-picker-clear[hidden] {
+  display: none;
+}
+
+.yr-resource-picker-panel {
+  position: absolute;
+  top: calc(100% + var(--yr-space-1));
+  right: 0;
+  left: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  background: var(--yr-surface);
+  border: 1px solid var(--yr-border);
+  border-radius: var(--yr-radius-md);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 12%);
+  overflow: hidden;
+}
+.yr-resource-picker-panel[hidden] {
+  display: none;
+}
+
+.yr-resource-picker-search {
+  display: flex;
+  align-items: center;
+  gap: var(--yr-space-2);
+  padding: var(--yr-space-2) var(--yr-space-3);
+  border-bottom: 1px solid var(--yr-border);
+}
+.yr-resource-picker-search-icon {
+  display: flex;
+  color: var(--yr-text-muted);
+}
+.yr-resource-picker-search-icon svg {
+  width: 14px;
+  height: 14px;
+}
+/* Beats .yr-field input, which would otherwise box the search input. */
+.yr-resource-picker .yr-resource-picker-search-input,
+.yr-resource-picker .yr-resource-picker-search-input:focus {
+  flex: 1;
+  min-width: 0;
+  padding: var(--yr-space-1) 0;
+  border: none;
+  box-shadow: none;
+  background: none;
+}
+
+/* Loading: htmx marks the search input while its request is in flight. */
+.yr-resource-picker-search:has(.htmx-request) {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--yr-accent-subtle),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: yr-resource-picker-loading 1s linear infinite;
+}
+
+@keyframes yr-resource-picker-loading {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.yr-resource-picker-results {
+  max-height: 16rem;
+  margin: 0;
+  padding: var(--yr-space-1);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.yr-resource-option {
+  display: flex;
+  align-items: center;
+  gap: var(--yr-space-3);
+  padding: var(--yr-space-2);
+  border-radius: var(--yr-radius-md);
+  cursor: pointer;
+}
+.yr-resource-option[hidden] {
+  display: none;
+}
+.yr-resource-option:hover,
+.yr-resource-option[data-active] {
+  background: var(--yr-surface-muted);
+}
+.yr-resource-option[aria-selected="true"] .yr-resource-option-title {
+  font-weight: 600;
+}
+.yr-resource-option[aria-selected="true"]::after {
+  content: "";
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: var(--yr-radius-full);
+  background: var(--yr-accent);
+}
+
+.yr-resource-option-icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--yr-text-muted);
+}
+.yr-resource-option-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.yr-resource-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.yr-resource-picker-message {
+  padding: var(--yr-space-3) var(--yr-space-2);
+  font-size: var(--yr-font-size-sm);
+  color: var(--yr-text-muted);
+  text-align: center;
+}
+.yr-resource-picker-message--error {
+  color: var(--yr-danger);
+}
+
+.yr-resource-picker-manual {
+  padding: var(--yr-space-2) var(--yr-space-3);
+  border-top: 1px solid var(--yr-border);
+}
+.yr-resource-picker-manual-toggle {
+  padding: 0;
+  font: inherit;
+  font-size: var(--yr-font-size-sm);
+  color: var(--yr-accent);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.yr-resource-picker-manual-toggle[hidden] {
+  display: none;
+}
+.yr-resource-picker-manual-form {
+  display: flex;
+  gap: var(--yr-space-2);
+}
+.yr-resource-picker-manual-form[hidden] {
+  display: none;
+}
+.yr-resource-picker .yr-resource-picker-manual-input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--yr-space-1) var(--yr-space-2);
+}
+.yr-resource-picker-manual-use {
+  padding: var(--yr-space-1) var(--yr-space-3);
+  font: inherit;
+  font-size: var(--yr-font-size-sm);
+  font-weight: 500;
+  color: var(--yr-text);
+  background: var(--yr-surface-muted);
+  border: 1px solid var(--yr-border);
+  border-radius: var(--yr-control-radius);
+  cursor: pointer;
+}
+
+/* Disconnected: a static, non-interactive trigger with a Connect link. */
+.yr-resource-picker--disconnected .yr-resource-picker-trigger {
+  cursor: default;
+  background: var(--yr-bg);
+  border-style: dashed;
+}
+.yr-resource-picker-connect {
+  flex-shrink: 0;
+  font-size: var(--yr-font-size-sm);
+  font-weight: 500;
+  color: var(--yr-accent);
+}
+
+/* Multiple: chosen resources as removable chips under the trigger. */
+.yr-resource-picker-values {
+  display: contents;
+}
+
+.yr-resource-picker-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yr-space-1);
+  margin: var(--yr-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.yr-resource-picker-chips:empty {
+  display: none;
+}
+
+.yr-resource-picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--yr-space-1);
+  max-width: 100%;
+  padding: 2px var(--yr-space-1) 2px var(--yr-space-2);
+  font-size: var(--yr-font-size-sm);
+  color: var(--yr-text);
+  background: var(--yr-surface-muted);
+  border: 1px solid var(--yr-border);
+  border-radius: var(--yr-radius-full);
+}
+
+.yr-resource-picker-chip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yr-resource-picker-chip-remove {
+  display: flex;
+  flex-shrink: 0;
+  padding: 2px;
+  color: var(--yr-text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--yr-radius-full);
+  cursor: pointer;
+}
+.yr-resource-picker-chip-remove:hover {
+  color: var(--yr-text);
+  background: var(--yr-border);
+}
+.yr-resource-picker-chip-remove svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Multiple: a checkbox-like marker replaces the selected dot. */
+[aria-multiselectable="true"] .yr-resource-option::before {
+  content: "";
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--yr-border);
+  border-radius: var(--yr-radius-sm);
+  background: var(--yr-surface);
+}
+[aria-multiselectable="true"]
+  .yr-resource-option[aria-selected="true"]::before {
+  border-color: var(--yr-accent);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / 10px no-repeat,
+    var(--yr-accent);
+}
+[aria-multiselectable="true"] .yr-resource-option[aria-selected="true"]::after {
+  display: none;
+}

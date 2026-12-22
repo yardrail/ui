@@ -31,6 +31,7 @@ var sections = []section{
 			"portal-space",
 			"portal-workflow-detail",
 			"portal-workflow-run",
+			"portal-install-workflow",
 		}},
 		{Slug: "msp-portal", Name: "MSP Portal", ContextSlot: nil, Components: []string{
 			"msp-dashboard",
@@ -62,7 +63,7 @@ var sections = []section{
 			"button", "pill", "avatar", "icon-badge", "stat", "brand", "rating",
 		}},
 		{Slug: "forms", Name: "Forms", ContextSlot: nil, Components: []string{
-			"field", "form", "search", "copy-field",
+			"field", "form", "search", "copy-field", "resource-picker",
 		}},
 		{Slug: "navigation", Name: "Navigation", ContextSlot: nil, Components: []string{
 			"tabs", "breadcrumb", "nav-shell", "account-menu", "dropdown-menu",

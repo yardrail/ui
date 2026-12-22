@@ -243,3 +243,47 @@
   color: var(--yr-text-muted);
   margin-left: var(--yr-space-2);
 }
+
+/* Install-workflow mock: Cappy narrating progress above the step's
+   SetupCard, mirroring the app's install flow. */
+.mock-install {
+  display: flex;
+  flex-direction: column;
+  gap: var(--yr-space-4);
+  max-width: 720px;
+}
+
+.mock-cappy-narrator {
+  display: flex;
+  align-items: center;
+  gap: var(--yr-space-3);
+}
+.mock-cappy-speech {
+  padding: var(--yr-space-3) var(--yr-space-4);
+  background: var(--yr-surface);
+  border: 1px solid var(--yr-border);
+  border-radius: var(--yr-radius-md);
+}
+.mock-cappy-line {
+  margin: 0;
+  font-family: var(--yr-font-body);
+  font-size: var(--yr-font-size-sm);
+  color: var(--yr-text);
+}
+.mock-cappy-steps {
+  margin: var(--yr-space-1) 0 0;
+  font-family: var(--yr-font-ui);
+  font-size: var(--yr-font-size-sm);
+  color: var(--yr-text-muted);
+}
+
+.mock-install-workflow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--yr-space-2);
+  margin: 0 0 var(--yr-space-3);
+  font-family: var(--yr-font-ui);
+  font-size: var(--yr-font-size-sm);
+  font-weight: 500;
+  color: var(--yr-text-muted);
+}

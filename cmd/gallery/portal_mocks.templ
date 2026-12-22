@@ -685,3 +685,68 @@ templ portalJournalEntry(desc, stepID, stepType, datetime, display string) {
 		<time class="yr-activity-row-timestamp" datetime={ datetime }>{ display }</time>
 	}
 }
+
+// portalInstallWorkflowPage is step 3 of installing a template, "Set default inputs", for a
+// template whose inputs reference a Notion page, a Monday board and several of its groups.
+templ portalInstallWorkflowPage() {
+	@portalShell("Install Weekly client digest · Yardrail", portalNavAutomations("templates")) {
+		@ui.Breadcrumb(&ui.BreadcrumbProps{}) {
+			<a href="#">Home</a>
+			<span class="yr-breadcrumb-sep">/</span>
+			<a href="#">Templates</a>
+			<span class="yr-breadcrumb-sep">/</span>
+			<a href="#">Weekly client digest</a>
+			<span class="yr-breadcrumb-sep">/</span>
+			<span class="yr-breadcrumb-current">Install</span>
+		}
+		<h1 class="portal-page-title">Install Weekly client digest</h1>
+		<div class="mock-install">
+			<div class="mock-cappy-narrator">
+				<img src="/static/ui/cappy/thinking.png" alt="" width="72" height="72"/>
+				<div class="mock-cappy-speech">
+					<p class="mock-cappy-line">Set the values this workflow should start with. You can change these later.</p>
+					<p class="mock-cappy-steps">Step 3 of 4 — one stop left</p>
+				</div>
+			</div>
+			<form method="post" action="#">
+				@ui.SetupCard(&ui.SetupCardProps{}) {
+					@ui.SetupCardProgress(&ui.SetupCardProgressProps{Steps: 4, Current: 2})
+					@ui.SetupCardHeader(&ui.SetupCardHeaderProps{}) {
+						<div class="mock-install-workflow">
+							@exampleConnectorIcon("Notion", "N")
+							@exampleConnectorIcon("Monday", "MO")
+							<span>Weekly client digest</span>
+						</div>
+						<h2 class="yr-setup-card-title">Set default inputs</h2>
+						<p class="yr-setup-card-subtitle">These values pre-fill every run. Leave a field blank to use the workflow's own default.</p>
+					}
+					@ui.SetupCardBody(&ui.SetupCardBodyProps{}) {
+						@ui.ResourcePicker("Digest page", "digest_page_id", exampleNotionPage, &ui.ResourcePickerProps{
+							Results:     exampleResults(exampleNotionPage, exampleNotionPages, ""),
+							ManualEntry: true,
+							Hint:        "The Notion page each week's digest is appended to.",
+						})
+						@ui.ResourcePicker("Board", "board_id", exampleMondayBoard, &ui.ResourcePickerProps{
+							Results: exampleResults(exampleMondayBoard, exampleMondayBoards, ""),
+							Hint:    "The Monday board your client work is tracked on.",
+						})
+						@ui.ResourcePicker("Groups to watch", "group_ids", exampleMondayGroup, &ui.ResourcePickerProps{
+							Multiple: true,
+							Results:  exampleResults(exampleMondayGroup, exampleMondayGroups, ""),
+							Parent:   &ui.ResourceParent{Name: "board_id", Type: exampleMondayBoard},
+							Hint:     "The digest summarizes items that moved in these groups.",
+						})
+						@ui.Field("Lookback days", "lookback_days", ui.FieldProps{
+							Value: "7",
+							Hint:  "How far back each digest looks.",
+						})
+					}
+					@ui.SetupCardFooter(&ui.SetupCardFooterProps{}) {
+						<a class="yr-setup-card-back" href="#">Back</a>
+						@ui.Button("Continue", ui.ButtonProps{Variant: ui.ButtonPrimary, Type: ui.ButtonSubmit})
+					}
+				}
+			</form>
+		</div>
+	}
+}

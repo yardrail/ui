@@ -1,0 +1,265 @@
+package main
+
+import ui "github.com/yardrail/ui/pkg"
+
+// Resource types the examples pick from, one per connector resource a workflow input can reference.
+var (
+	exampleNotionPage = ui.ResourceType{
+		Connector: "Notion", Name: "page", ConnectorIcon: exampleConnectorIcon("Notion", "N"),
+	}
+	exampleNotionDatabase = ui.ResourceType{
+		Connector: "Notion", Name: "database", ConnectorIcon: exampleConnectorIcon("Notion", "N"),
+		Icon: ui.IconDatabase(),
+	}
+	exampleEgnyteFolder = ui.ResourceType{
+		Connector: "Egnyte", Name: "folder", ConnectorIcon: exampleConnectorIcon("Egnyte", "EG"),
+		Icon: ui.IconFolder(),
+	}
+	exampleMondayBoard = ui.ResourceType{
+		Connector: "Monday", Name: "board", ConnectorIcon: exampleConnectorIcon("Monday", "MO"),
+		Icon: ui.IconLayoutGrid(),
+	}
+	exampleMondayGroup = ui.ResourceType{
+		Connector: "Monday", Name: "group", ConnectorIcon: exampleConnectorIcon("Monday", "MO"),
+		Icon: ui.IconList(),
+	}
+)
+
+// exampleNotionPages are the recent pages the Notion examples offer.
+var exampleNotionPages = []ui.Resource{
+	{ID: "1a2b3c4d5e6f47a8b9c0d1e2f3a4b5c6", Title: "Weekly product update", Path: "Product / Updates"},
+	{ID: "2b3c4d5e6f7a48b9c0d1e2f3a4b5c6d7", Title: "Customer onboarding checklist", Path: "Customer Success / Playbooks"},
+	{ID: "3c4d5e6f7a8b49c0d1e2f3a4b5c6d7e8", Title: "Q1 roadmap", Path: "Product / Planning"},
+	{ID: "4d5e6f7a8b9c4ad1e2f3a4b5c6d7e8f9", Title: "Incident postmortems", Path: "Engineering"},
+	{ID: "5e6f7a8b9c0d4be2f3a4b5c6d7e8f9a0", Title: "Release notes — December", Path: "Product / Updates"},
+}
+
+var exampleNotionDatabases = []ui.Resource{
+	{ID: "6f7a8b9c0d1e4cf3a4b5c6d7e8f9a0b1", Title: "Roadmap", Path: "Product"},
+	{ID: "7a8b9c0d1e2f4d04b5c6d7e8f9a0b1c2", Title: "Customer accounts", Path: "Customer Success"},
+}
+
+// exampleEgnyteFolders are identified by path, as Egnyte's API addresses them.
+var exampleEgnyteFolders = []ui.Resource{
+	{ID: "/Shared/Clients/Acme", Title: "Acme", Path: "/Shared/Clients"},
+	{ID: "/Shared/Clients/Globex", Title: "Globex", Path: "/Shared/Clients"},
+	{ID: "/Shared/Finance/Invoices", Title: "Invoices", Path: "/Shared/Finance"},
+}
+
+var exampleMondayBoards = []ui.Resource{
+	{ID: "4821937465", Title: "Client onboarding", Path: "Operations workspace"},
+	{ID: "4821937466", Title: "Support escalations", Path: "Support workspace"},
+}
+
+// exampleMondayGroups belong to exampleMondayBoards through ParentID.
+var exampleMondayGroups = []ui.Resource{
+	{ID: "new_group", Title: "New clients", Path: "Client onboarding", ParentID: "4821937465"},
+	{ID: "group_kickoff", Title: "Kickoff scheduled", Path: "Client onboarding", ParentID: "4821937465"},
+	{ID: "group_live", Title: "Live", Path: "Client onboarding", ParentID: "4821937465"},
+	{ID: "topics", Title: "Open", Path: "Support escalations", ParentID: "4821937466"},
+	{ID: "group_resolved", Title: "Resolved", Path: "Support escalations", ParentID: "4821937466"},
+}
+
+templ exampleConnectorIcon(name, initials string) {
+	@ui.ConnectorPill(&ui.ConnectorPillProps{Title: name}) {
+		{ initials }
+	}
+}
+
+// exampleResults renders rs as options of type t, marking selectedID.
+templ exampleResults(t ui.ResourceType, rs []ui.Resource, selectedID string) {
+	for _, r := range rs {
+		@ui.ResourceOption(t, r, &ui.ResourceOptionProps{Selected: r.ID == selectedID})
+	}
+}
+
+templ resourcePickerFrame() {
+	<div style="display:flex;flex-direction:column;gap:1rem;max-width:28rem;min-height:22rem">
+		{ children... }
+	</div>
+}
+
+templ resourcePickerDefault() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
+			Results: exampleResults(exampleNotionPage, exampleNotionPages, ""),
+			Hint:    "The Notion page the workflow appends each update to.",
+		})
+	}
+}
+
+templ resourcePickerSelected() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
+			Selected: []ui.Resource{exampleNotionPages[0]},
+			Results:  exampleResults(exampleNotionPage, exampleNotionPages, exampleNotionPages[0].ID),
+		})
+	}
+}
+
+templ resourcePickerOptional() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Archive page", "archive_page_id", exampleNotionPage, &ui.ResourcePickerProps{
+			Selected: []ui.Resource{exampleNotionPages[3]},
+			Results:  exampleResults(exampleNotionPage, exampleNotionPages, exampleNotionPages[3].ID),
+			Optional: true,
+			Hint:     "Leave empty to skip archiving.",
+		})
+	}
+}
+
+templ resourcePickerManualEntry() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Client folder", "client_folder", exampleEgnyteFolder, &ui.ResourcePickerProps{
+			Results:     exampleResults(exampleEgnyteFolder, exampleEgnyteFolders, ""),
+			ManualEntry: true,
+			Hint:        "Can't find it? Paste the folder's path.",
+		})
+	}
+}
+
+// resourcePickerTypes shows how each ResourceType sets the picker's copy and option icons.
+templ resourcePickerTypes() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Accounts database", "accounts_db_id", exampleNotionDatabase, &ui.ResourcePickerProps{
+			Results: exampleResults(exampleNotionDatabase, exampleNotionDatabases, ""),
+		})
+		@ui.ResourcePicker("Client folder", "client_folder", exampleEgnyteFolder, &ui.ResourcePickerProps{
+			Results: exampleResults(exampleEgnyteFolder, exampleEgnyteFolders, ""),
+		})
+		@ui.ResourcePicker("Board", "board_id", exampleMondayBoard, &ui.ResourcePickerProps{
+			Results: exampleResults(exampleMondayBoard, exampleMondayBoards, ""),
+		})
+	}
+}
+
+// resourcePickerDependent scopes a Monday group picker to the board picker above it. The group
+// picker stays disabled until a board is chosen, and clears when the board changes.
+templ resourcePickerDependent() {
+	@resourcePickerFrame() {
+		<form style="display:flex;flex-direction:column;gap:1rem" action="#">
+			@resourcePickerMondayPair()
+		</form>
+	}
+}
+
+templ resourcePickerMondayPair() {
+	@ui.ResourcePicker("Board", "board_id", exampleMondayBoard, &ui.ResourcePickerProps{
+		Results: exampleResults(exampleMondayBoard, exampleMondayBoards, ""),
+	})
+	@ui.ResourcePicker("Group", "group_id", exampleMondayGroup, &ui.ResourcePickerProps{
+		Results: exampleResults(exampleMondayGroup, exampleMondayGroups, ""),
+		Parent:  &ui.ResourceParent{Name: "board_id", Type: exampleMondayBoard},
+		Hint:    "New items are created in this group.",
+	})
+}
+
+// resourcePickerMultiple chooses several Monday groups of one board, as ListBoardItems' groupIds
+// takes them, plus several Notion pages with a pasted ID. Selections show as chips; the panel stays
+// open while toggling.
+templ resourcePickerMultiple() {
+	@resourcePickerFrame() {
+		<form style="display:flex;flex-direction:column;gap:1rem" action="#">
+			@ui.ResourcePicker("Board", "board_id", exampleMondayBoard, &ui.ResourcePickerProps{
+				Selected: []ui.Resource{exampleMondayBoards[0]},
+				Results:  exampleResults(exampleMondayBoard, exampleMondayBoards, exampleMondayBoards[0].ID),
+			})
+			@ui.ResourcePicker("Groups to watch", "group_ids", exampleMondayGroup, &ui.ResourcePickerProps{
+				Multiple: true,
+				Selected: exampleMondayGroups[:2],
+				Results:  exampleResults(exampleMondayGroup, exampleMondayGroups, ""),
+				Parent:   &ui.ResourceParent{Name: "board_id", Type: exampleMondayBoard},
+				Hint:     "The workflow reports on items in these groups.",
+			})
+			@ui.ResourcePicker("Reference pages", "reference_page_ids", exampleNotionPage, &ui.ResourcePickerProps{
+				Multiple:    true,
+				Optional:    true,
+				Results:     exampleResults(exampleNotionPage, exampleNotionPages, ""),
+				ManualEntry: true,
+			})
+		</form>
+	}
+}
+
+// resourcePickerServerSearch wires the search box to an app endpoint. The gallery has no such
+// endpoint, so typing here leaves the recent pages in place.
+templ resourcePickerServerSearch() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
+			SearchURL: "/connectors/notion/resources",
+			Results:   exampleResults(exampleNotionPage, exampleNotionPages, ""),
+			Attrs:     templ.Attributes{"hx-vals": `{"type":"notion:Page"}`},
+		})
+	}
+}
+
+templ resourcePickerError() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
+			Results: exampleResults(exampleNotionPage, exampleNotionPages, ""),
+			Error:   "Choose the page to append updates to.",
+		})
+	}
+}
+
+templ resourcePickerDisconnected() {
+	@resourcePickerFrame() {
+		@ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
+			Disconnected: true,
+			ConnectURL:   "#",
+		})
+	}
+}
+
+// resourcePickerResponses shows each fragment a SearchURL endpoint can return, as htmx swaps it
+// into the results list.
+templ resourcePickerResponses() {
+	<div style="display:flex;flex-direction:column;gap:1rem;max-width:28rem">
+		<ul class="yr-resource-picker-results" role="listbox" aria-label="Matches">
+			@ui.ResourceOption(exampleNotionPage, exampleNotionPages[2], &ui.ResourceOptionProps{})
+			@ui.ResourceOption(exampleNotionPage, exampleNotionPages[0], &ui.ResourceOptionProps{Selected: true})
+		</ul>
+		<ul class="yr-resource-picker-results" role="listbox" aria-label="No matches">
+			@ui.ResourcePickerMessage("No Notion pages match “roadmpa”.", &ui.ResourcePickerMessageProps{})
+		</ul>
+		<ul class="yr-resource-picker-results" role="listbox" aria-label="Search failed">
+			@ui.ResourcePickerMessage("Notion didn't respond. Try again.", &ui.ResourcePickerMessageProps{Error: true})
+		</ul>
+	</div>
+}
+
+// resourcePickerInstallStep shows the picker in the install flow's "Set default inputs" step: a
+// workflow whose inputs reference a Notion page, a Monday board and several of its groups, next to
+// a plain field.
+templ resourcePickerInstallStep() {
+	<form method="post" action="#">
+		@ui.SetupCard(&ui.SetupCardProps{}) {
+			@ui.SetupCardProgress(&ui.SetupCardProgressProps{Steps: 4, Current: 2})
+			@ui.SetupCardHeader(&ui.SetupCardHeaderProps{}) {
+				<h2 class="yr-setup-card-title">Set default inputs</h2>
+				<p class="yr-setup-card-subtitle">These values pre-fill every run. Leave a field blank to use the workflow's own default.</p>
+			}
+			@ui.SetupCardBody(&ui.SetupCardBodyProps{}) {
+				@ui.ResourcePicker("Update page", "update_page_id", exampleNotionPage, &ui.ResourcePickerProps{
+					Results:     exampleResults(exampleNotionPage, exampleNotionPages, ""),
+					ManualEntry: true,
+					Hint:        "The Notion page the workflow appends each update to.",
+				})
+				@ui.ResourcePicker("Board", "board_id", exampleMondayBoard, &ui.ResourcePickerProps{
+					Results: exampleResults(exampleMondayBoard, exampleMondayBoards, ""),
+				})
+				@ui.ResourcePicker("Groups to watch", "group_ids", exampleMondayGroup, &ui.ResourcePickerProps{
+					Multiple: true,
+					Results:  exampleResults(exampleMondayGroup, exampleMondayGroups, ""),
+					Parent:   &ui.ResourceParent{Name: "board_id", Type: exampleMondayBoard},
+					Hint:     "The update summarizes items in these groups.",
+				})
+				@ui.Field("Lookback days", "lookback_days", ui.FieldProps{Value: "7"})
+			}
+			@ui.SetupCardFooter(&ui.SetupCardFooterProps{}) {
+				<a class="yr-setup-card-back" href="#">Back</a>
+				@ui.Button("Continue", ui.ButtonProps{Variant: ui.ButtonPrimary, Type: ui.ButtonSubmit})
+			}
+		}
+	</form>
+}
